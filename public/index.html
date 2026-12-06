@@ -50,7 +50,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 @media (hover:hover) and (pointer:fine){.rb{display:none}}
 </style>
 <div id="hud" class="hidden">
-  <div id="time" class="pill">3:00</div>
+  <div id="time" class="pill">1:30</div>
   <div id="role" class="pill run">にげろ！</div>
   <button id="pause" class="hb" aria-label="一時停止">Ⅱ</button>
   <button id="bgmB" class="hb">BGM</button>
@@ -104,9 +104,9 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
       <button class="chip on" data-k="mode" data-v="normal">ふつう鬼</button>
       <button class="chip" data-k="mode" data-v="fue">増え鬼</button></div>
     <div class="row"><span>じかん</span>
-      <button class="chip" data-k="time" data-v="120">2分</button>
-      <button class="chip on" data-k="time" data-v="180">3分</button>
-      <button class="chip" data-k="time" data-v="300">5分</button></div>
+      <button class="chip" data-k="time" data-v="60">1分</button>
+      <button class="chip on" data-k="time" data-v="90">1分半</button>
+      <button class="chip" data-k="time" data-v="120">2分</button></div>
     <div class="row"><span>さいしょの鬼</span>
       <button class="chip on" data-k="start" data-v="cpu">ほかの子</button>
       <button class="chip" data-k="start" data-v="me">じぶん</button></div>
@@ -371,7 +371,7 @@ document.addEventListener('visibilitychange',()=>{syncBgm();try{if(AC)document.h
 addEventListener('pagehide',()=>{try{bgm&&bgm.pause()}catch(e){}});
 
 /* ---------- ゲーム ---------- */
-const S={mode:'normal',time:180,start:'cpu'};
+const S={mode:'normal',time:90,start:'cpu'};
 const NAMES='たろう,はなこ,けんた,ゆい,そうた,さくら,はると,みお,りく,あおい,ゆうと,ひまり,れん,めい,こうき,りん,だいち,ゆな,しょう,あかり,かいと,ことね,ひなた,みさき,そら,えま,たいが,のぞみ,いつき,ちひろ,ゆうま,かえで,りょう,あやの,しゅん,まな,こうた,ねね,じん'.split(',');
 const COLS=['#2f7fd8','#e88a2e','#3aa35c','#c94fb0','#16a3a3','#e05a7a','#7a5cd6','#d4a017','#5b7c99'];
 const HAIR=['#3b2a20','#1d1d1d','#6b3e1e','#2a2a3a','#4a2c15'];
