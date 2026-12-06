@@ -89,6 +89,11 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .rank li{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto 3.6em;gap:6px;padding:5px 6px;border-radius:8px}
 .rank li.me{background:var(--yel);color:#3d2a00}
 @media (max-height:520px){.card{padding:12px 16px}.card h1{font-size:30px}.how{font-size:12px;margin-top:6px}.row{margin:4px 0}.big{min-height:46px;margin-top:8px}}
+.ttl{margin:12px auto 4px;max-width:340px;background:var(--yel);color:#3d2a00;border-radius:16px;padding:10px 14px 12px;box-shadow:0 5px 0 #a7800f;transform:rotate(-1.5deg);animation:pop .5s cubic-bezier(.2,1.6,.5,1) both}
+.ttl small{display:block;font-size:13px;opacity:.75}.ttl strong{display:block;font-size:clamp(22px,6vmin,30px);line-height:1.15;text-wrap:balance}.ttl span{display:block;font-size:14px;margin-top:4px}
+.ttl em{font-style:normal;background:var(--oni);color:#fff;border-radius:8px;padding:0 6px;font-size:12px;margin-left:6px;vertical-align:middle}
+.ttlm{font-size:14px;margin:8px 0 0;opacity:.92;white-space:pre-line}
+@keyframes pop{from{transform:scale(.3) rotate(-8deg);opacity:0}to{transform:rotate(-1.5deg) scale(1);opacity:1}}
 .rank .ct{opacity:.75;font-size:13px;white-space:nowrap}.rank b{text-align:right;white-space:nowrap}
 </style>
 <div id="menu" class="ov">
@@ -117,6 +122,8 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 </div>
 <div id="result" class="ov hidden">
   <div class="card"><h1 id="rTitle"></h1><p class="sub" id="rSub"></p>
+    <div class="ttl"><small>あなたの称号</small><strong id="ttl"></strong><span id="ttlWhy"></span></div>
+    <p class="ttlm" id="ttlMore"></p>
     <div class="stats" id="rStats"></div>
     <ol class="rank" id="rList"></ol>
     <button class="big" id="again">もう一回！</button>
@@ -383,9 +390,9 @@ function startGame(){initAudio();clearKids();
  for(let i=1;i<NKID;i++){let x,y;do{[x,y]=randFree(780,1100,2700,2380)}while(Math.hypot(x-1750,y-1075)<260);A.push(kid(i,NAMES[i-1],x,y))}
  const pool=A.slice(1).sort(()=>Math.random()-.5),onis=S.start==='me'?[A[0],...pool.slice(0,NONI-1)]:pool.slice(0,NONI);
  onis.forEach((o,k)=>{o.oni=true;o.freeze=3;o.first=true;o.caught=1;o.caughtAt=0;if(o!==A[0]){o.x=1630+k*60;o.y=1075}});if(A[0].oni){A[0].x=1750;A[0].y=1090}
- G={A,P:A[0],t:0,left:S.time,over:false,st:{tags:0,oniTime:0},scT:0,stepT:0,hbT:0,cd:4,started:false};
+ G={A,P:A[0],t:0,left:S.time,over:false,st:{tags:0,oniTime:0},scT:0,stepT:0,hbT:0,cd:4,started:false,ps:{jumps:0,pool:0,desk:0,f2:0,still:0,dash:0,dist:0,staff:0,lib:0,music:0,sci:0,stage:0,jungle:0,hutch:0,close:0,closeT:0,gym:0,spin:0,ly:0}};
  for(const a of A)makeKid(a);
- yaw=A[0].oni?0:Math.PI;pitch=.42;camD=170;paused=false;
+ yaw=A[0].oni?0:Math.PI;G.ps.ly=yaw;pitch=.42;camD=170;paused=false;
  ['menu','result','pauseOv'].forEach(i=>$(i).classList.add('hidden'));['hud','cmp','mm','mmf','dash','jump'].forEach(i=>$(i).classList.remove('hidden'));
  const h=$('hint');h.textContent=touch?'左をドラッグでうごく・右をなぞって視点':'WASDでうごく・クリックでマウス視点・Shiftダッシュ・スペースでジャンプ';h.classList.remove('hidden');h.style.opacity=1;setTimeout(()=>h.style.opacity=0,5000);
  toast(G.P.oni?'あなたは鬼チーム！3つ数えたらスタート':'鬼は5人！にげろー！');syncBgm()}
@@ -449,9 +456,15 @@ function update(dt){G.t+=dt;G.left-=dt;const P=G.P;
  if(joy.id!==null){const jx=joy.x-joy.ox,jy=joy.y-joy.oy,jl=Math.hypot(jx,jy);if(jl>6){const s=Math.min(1,jl/50)/jl;ix=jx*s;iy=jy*s}}
  const fx_=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
  const wx=rx*ix+fx_*(-iy),wz=rz*ix+fz*(-iy),dashing=dashBtn||keys.ShiftLeft||keys.ShiftRight;
- if(jumpReq){jumpReq=false;if(P.vz===0&&P.freeze<=0){P.vz=340;sfx.jump()}}
+ if(jumpReq){jumpReq=false;if(P.vz===0&&P.freeze<=0){P.vz=340;sfx.jump();G.ps.jumps++}}
  if(dashing&&!G.wasDash&&Math.hypot(wx,wz)>.1&&P.st>5)sfx.dash();G.wasDash=dashing;
  move(P,wx,wz,P.oni?212:205,dashing,dt);
+ {const ps=G.ps,v=Math.hypot(P.vx,P.vy),inR=(x0,y0,x1,y1)=>P.x>x0&&P.x<x1&&P.y>y0&&P.y<y1;ps.dist+=v*dt;
+  if(inWater(P))ps.pool+=dt;if(P.jz>0&&P.vz===0)ps.desk+=dt;if(P.fl===1)ps.f2+=dt;if(v<10&&P.freeze<=0&&G.started)ps.still+=dt;if(dashing&&v>200)ps.dash+=dt;
+  if(P.fl===0&&inR(1400,150,1700,520))ps.staff+=dt;if(P.fl===0&&inR(1100,150,1400,520))ps.lib+=dt;if(P.fl===1&&inR(1100,150,1400,520))ps.music+=dt;if(P.fl===1&&inR(1400,150,1700,520))ps.sci+=dt;
+  if(inR(2250,150,3000,800)){ps.gym+=dt;if(inR(2400,157,2850,237)&&P.jz>=28)ps.stage+=dt}if(inR(2360,1920,2630,2190))ps.jungle+=dt;if(inR(150,1800,510,2090))ps.hutch+=dt;
+  if(!P.oni){ps.closeT-=dt;if(ps.closeT<=0&&G.A.some(o=>o.oni&&o.freeze<=0&&o.fl===P.fl&&dist(o,P)<48)){ps.close++;ps.closeT=1.5}}
+  ps.spin+=Math.abs(yaw-ps.ly);ps.ly=yaw}
  const pv=Math.hypot(P.vx,P.vy);if(pv>40&&P.jz===0){G.stepT-=dt*pv/210;if(G.stepT<=0){G.stepT=.33;sfx.step(inSch(P.x,P.y)||P.x>2250&&P.y<800,pv>260)}}
  if(touch&&pv>60&&G.t-lastCam>1.2&&iy<.3){const ty=Math.atan2(-P.vx,-P.vy);let d=ty-yaw;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)<2.4)yaw+=d*Math.min(1,dt*1.3)}
  for(const a of G.A)if(a.ai){const[dx,dy,sp,ds]=ai(a,dt);move(a,dx,dy,sp,ds,dt)}
@@ -481,8 +494,39 @@ function endGame(){G.over=true;const P=G.P,st=G.st;let t,sub,rows;whistle(1.1);
  rows=[['あなたの順位',`${P.rank}位 / ${NKID}人`],['もらったコイン',`+${P.coin}枚`],['もってるコイン',`${bank}枚`],['タッチされた回数',P.caught+(P.first?'回（最初の鬼をふくむ）':'回')],...rows];
  $('rTitle').textContent=t;$('rSub').textContent=sub;$('rStats').innerHTML=rows.map(([k,v])=>`<span>${k}</span><b>${v}</b>`).join('');
  $('rList').innerHTML=L.map(a=>`<li class="${a===P?'me':''}"><span class="rk">${a.rank}位</span><span class="nm">${a.name}</span><span class="ct">タッチ${a.caught}回</span><b>${a.coin}枚</b></li>`).join('');
+ // 称号
+ const T=Math.max(G.t,1),ps=G.ps,sec=v=>Math.round(v)+'秒';
+ const TT=[
+  ['nige','伝説のにげ足マスター','一回もタッチされなかった！',P.caught===0?3:0],
+  ['mote','鬼にモテモテ王子',`${P.caught}回もタッチされた`,P.first?(P.caught-1)/4:P.caught/4],
+  ['tatch','タッチ魔人',`${st.tags}人にタッチした`,st.tags/4],
+  ['hontai','鬼が本体の人',`${sec(P.oniTime)}も鬼だった`,P.oniTime/(T*.6)],
+  ['kaeru','ぴょんぴょんカエル王子',`${ps.jumps}回ジャンプした`,ps.jumps/25],
+  ['pants','びしょぬれパンツマン',`プールに${sec(ps.pool)}入ってた`,ps.pool/8],
+  ['saru','机の上のおサル',`机や台の上に${sec(ps.desk)}乗ってた`,ps.desk/8],
+  ['ninja','2階のひきこもり忍者',`2階に${sec(ps.f2)}いた`,ps.f2/(T*.4)],
+  ['sekizo','動かない石像（寝てた？）',`${sec(ps.still)}じっとしてた`,ps.still/(T*.25)],
+  ['toilet','トイレがまんダッシュマン',`${sec(ps.dash)}もダッシュした`,ps.dash/(T*.3)],
+  ['100shu','校庭100周マン',`${Math.round(ps.dist/10)}m走った`,ps.dist/(T*175)],
+  ['sensei','職員室に入りびたり（先生におこられる）',`職員室に${sec(ps.staff)}いた`,ps.staff/10],
+  ['sabori','図書室でサボってた人',`図書室に${sec(ps.lib)}いた`,ps.lib/12],
+  ['obake','音楽室のおばけ',`音楽室に${sec(ps.music)}いた`,ps.music/10],
+  ['hakase','理科室のマッドはかせ',`理科室に${sec(ps.sci)}いた`,ps.sci/10],
+  ['live','ステージで一人ライブ',`ステージに${sec(ps.stage)}立ってた`,ps.stage/4],
+  ['jungle','ジャングルジムのぬし',`ジャングルジムのそばに${sec(ps.jungle)}いた`,ps.jungle/12],
+  ['usagi','うさぎ小屋の住人',`飼育小屋のそばに${sec(ps.hutch)}いた`,ps.hutch/10],
+  ['girigiri','ギリギリセーフ王',`鬼に${ps.close}回ギリギリまで近づかれた`,ps.close/5],
+  ['gym','体育館に住んでる人',`体育館に${sec(ps.gym)}いた`,ps.gym/(T*.4)],
+  ['byou','秒でつかまった男',`${sec(P.caughtAt)}でつかまった`,S.mode==='fue'&&!P.first&&P.caughtAt>=0&&P.caughtAt<25?2:0],
+  ['guru','ぐるぐる目が回る人','視点をぐるぐる回しまくった',ps.spin/80]];
+ const got=TT.filter(x=>x[3]>=1).sort((a,b)=>b[3]-a[3]),main=got[0]||['futsu','ふつうの小学生','とくに何もなかった…',1];
+ let col=[];try{col=JSON.parse(localStorage.getItem('onigokko_titles')||'[]')}catch(e){}
+ const isNew=!col.includes(main[0]);for(const x of[main,...got.slice(1,3)])if(!col.includes(x[0]))col.push(x[0]);try{localStorage.setItem('onigokko_titles',JSON.stringify(col))}catch(e){}
+ $('ttl').innerHTML='';$('ttl').append(main[1]);if(isNew){const em=document.createElement('em');em.textContent='NEW';$('ttl').append(em)}
+ $('ttlWhy').textContent=main[2];
+ $('ttlMore').textContent=(got.length>1?'ほかにも：'+got.slice(1,3).map(x=>x[1]).join('、')+'\n':'')+`称号コレクション ${col.length}/${TT.length+1}`;
  try{document.exitPointerLock()}catch(e){}syncBgm();
- setTimeout(()=>{$('result').classList.remove('hidden');['dash','jump','jb'].forEach(i=>$(i).classList.add('hidden'));sfx.coin()},900)}
+ setTimeout(()=>{$('result').classList.remove('hidden');['dash','jump','jb'].forEach(i=>$(i).classList.add('hidden'));sfx.coin();setTimeout(()=>say('しょうごう、'+main[1].replace(/（.*?）/g,'')+'！',1,1.3,1.05,true),500)},900)}
 
 /* ---------- 描画 ---------- */
 const mmc=$('mm').getContext('2d');
